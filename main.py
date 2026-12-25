@@ -73,6 +73,8 @@ def solve_one(U, masks):
         return cnt
 
     ub = greedy([1.0] * len(masks))
+    if ub == 1:
+        return 1
     sizes = [m.bit_count() for m in masks]
     ub = min(ub, greedy([1.0 / s for s in sizes]))
     ub = min(ub, greedy([float(s) for s in sizes]))
@@ -122,10 +124,12 @@ def solve_one(U, masks):
                     if len(opts) <= 2:
                         break
                 rest ^= b
-            # Try subsets by descending gain on the uncovered set.
+            # Try subsets by descending gain on the uncovered set;
+            # equal gains keep the larger subset first (masks are
+            # size-sorted), which tends to close branches sooner.
             cand = sorted(
                 best_opts,
-                key=lambda i: -(masks[i] & uncovered).bit_count(),
+                key=lambda i: (-(masks[i] & uncovered).bit_count(), i),
             )
             tried = set()
             for i in cand:
